@@ -6,6 +6,11 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ## [Unreleased]
 
+### Changed
+
+- The Weir image push has been removed from the CI pipeline as Weir is being
+  frozen with no standing infra.
+
 ## [1.0.0] — 2026-07-13
 
 ### Changed
