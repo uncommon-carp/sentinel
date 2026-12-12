@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { formatZodIssue, loadConfig, sanitizeConfigForReport } from '../src/config/load.js';
 import { SentinelConfigSchema } from '../src/config/schema.js';
-import type { ZodIssue } from 'zod';
+import type { core } from 'zod';
 
 function tmpDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'sentinel-test-'));
@@ -78,6 +78,42 @@ describe('config/load', () => {
     }
   });
 
+  it('applies nested defaults when whole config sections are omitted', () => {
+    const config = SentinelConfigSchema.parse(minimal);
+    expect(config).toEqual({
+      ...minimal,
+      auth: {
+        identities: [],
+        probePaths: ['/'],
+        compareUnauthed: true,
+        massAssignmentProbe: false
+      },
+      ratelimit: { burstCount: 10, delayMs: 75 },
+      suites: {
+        headers: true,
+        cors: true,
+        auth: true,
+        ratelimit: true,
+        inventory: true,
+        injection: false
+      },
+      injection: { paramTypes: ['query', 'body'], categories: ['sql', 'template'] },
+      inventory: { ssrfActiveProbe: false },
+      businessFlow: { sensitivePaths: [] },
+      scope: {
+        enabled: false,
+        methods: ['get', 'head'],
+        maxEndpoints: 20,
+        includePaths: [],
+        excludePaths: [],
+        prefer: ['^/health', '^/status', '^/me', '^/api/health']
+      },
+      active: { maxRequestsPerSuite: 40, timeoutMs: 8000 },
+      output: { dir: './sentinel-out', json: true, markdown: true },
+      verbose: false
+    });
+  });
+
   it('throws a readable error on invalid config', async () => {
     const dir = tmpDir();
     const configPath = path.join(dir, 'sentinel.config.json');
@@ -137,10 +173,13 @@ describe('config/load', () => {
   });
 
   it('formats an invalid enum value', () => {
-    const result = SentinelConfigSchema.safeParse({
-      ...minimal,
-      auth: { identities: [{ name: 'primary', type: 'oauth' }] }
-    });
+    const result = SentinelConfigSchema.safeParse(
+      {
+        ...minimal,
+        auth: { identities: [{ name: 'primary', type: 'oauth' }] }
+      },
+      { reportInput: true }
+    );
     expect(result.success).toBe(false);
     if (!result.success) {
       const formatted = result.error.issues.map(formatZodIssue);
@@ -173,27 +212,30 @@ describe('config/load', () => {
     }
   });
 
-  it('formats an invalid_string with object validation', () => {
+  it('formats substring invalid_format issues', () => {
     const issues = [
       {
-        code: 'invalid_string',
+        code: 'invalid_format',
         path: ['target', 'baseUrl'],
-        validation: { includes: 'https' },
+        format: 'includes',
+        includes: 'https',
         message: ''
       },
       {
-        code: 'invalid_string',
+        code: 'invalid_format',
         path: ['target', 'baseUrl'],
-        validation: { startsWith: 'https://' },
+        format: 'starts_with',
+        prefix: 'https://',
         message: ''
       },
       {
-        code: 'invalid_string',
+        code: 'invalid_format',
         path: ['target', 'baseUrl'],
-        validation: { endsWith: '.com' },
+        format: 'ends_with',
+        suffix: '.com',
         message: ''
       }
-    ] as ZodIssue[];
+    ] as core.$ZodIssue[];
 
     const formatted = issues.map(formatZodIssue);
     expect(formatted[0]).toBe("target.baseUrl: must include 'https'");
