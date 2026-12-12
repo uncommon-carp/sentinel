@@ -16,6 +16,17 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 - Node version across CI files, Docker, and dependencies updated to 26.
 
+- Docs cleanup: README brought up to 1.0 with Weir marked dormant, and the unused
+  top-level `prepare` key removed from `package.json`.
+
+## [1.0.1]
+
+### Errata
+
+- The 1.0.0 entry listed `### Changed` twice; the two blocks are now merged.
+- The 1.0.0 entry said `AUTH_TOKEN_URL` maps to `auth.tokenUrl`. It maps to
+  `auth.identities[0].tokenUrl`; the entry is corrected.
+
 ## [1.0.0] — 2026-07-13
 
 ### Changed
@@ -31,6 +42,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   The `AUTH_TOKEN_URL` env var (Weir pipeline contract) is unchanged in behavior —
   it now maps to `identities[0].tokenUrl`, creating a `primary` identity if none is
   configured. Duplicate identity names are rejected.
+- A configured `tokenUrl` that fails to resolve (unreachable endpoint, non-2xx response, or a missing/non-string token field) is a **fatal pre-scan error (exit code 3)**, rather than silently scanning unauthenticated — an unauthenticated scan of an endpoint that was supposed to be authenticated produces misleading auth findings.
+- **`auth.possible_bypass_probe` evidence** now includes `invalidStatus` alongside `authedStatus`/`unauthedStatus`, reflecting the new three-way enforcement probe. The finding's trigger (success both with and without any credential) is unchanged; the fully-open case is reported here and not double-counted as `auth.invalid_token_accepted`.
 
 ### Fixed
 
@@ -78,8 +91,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   identities at once — the foundation for the BOLA probe. Resolved tokens for every
   identity are redacted in the report's sanitized config.
 
-- **Dynamic token auth (`auth.tokenUrl`)**: Sentinel can fetch a bearer token from an endpoint before scanning and use it for all authenticated requests, instead of requiring a static `bearerToken`. Configurable via `tokenMethod` (`GET`/`POST`, default `GET`), `tokenField` (JSON field holding the token, default `token`), and optional `tokenRequestHeaders` / `tokenRequestBody` for token endpoints that need a POST with a client secret. Enables Tier-1 authenticated scanning without credentials leaving the scanner.
-- **`AUTH_TOKEN_URL` env var**: Maps to `auth.tokenUrl` (env wins over config file), mirroring `TARGET_URL`. This is how the CI pipeline supplies a target's token endpoint without a config file, keeping the orchestrator credential-free.
+- **Dynamic token auth (`auth.identities[0].tokenUrl`)**: Sentinel can fetch a bearer token from an endpoint before scanning and use it for all authenticated requests, instead of requiring a static `bearerToken`. Configurable via `tokenMethod` (`GET`/`POST`, default `GET`), `tokenField` (JSON field holding the token, default `token`), and optional `tokenRequestHeaders` / `tokenRequestBody` for token endpoints that need a POST with a client secret. Enables Tier-1 authenticated scanning without credentials leaving the scanner.
+- **`AUTH_TOKEN_URL` env var**: Maps to `auth.identities[0].tokenUrl` (env wins over config file), mirroring `TARGET_URL`. This is how the CI pipeline supplies a target's token endpoint without a config file, keeping the orchestrator credential-free.
 - **`inventory.ssrf_surface` finding (API7)**: When an OpenAPI spec is loaded, the inventory suite now finds query parameters that accept a URL (by name — `url`/`uri`/`callback`/`webhook`/`redirect`/… — or `format: uri`) and probes each with a benign non-resolving URL (`http://ssrf-probe.sentinel.invalid/`). Parameters the server accepts without a validation/rejection signal are flagged as SSRF surface (medium). Sentinel's first OWASP API7 coverage; surface detection only (confirms acceptance, not an actual fetch). Registered in `FINDINGS.md`.
 - **`inventory.ssrfActiveProbe` config (opt-in active SSRF probing)**: Default `false` keeps the SSRF check to `GET` query parameters only (the always-on inventory suite must not issue state-changing requests). Setting it `true` widens the same check to `POST`/`PUT`/`PATCH` operations and JSON body parameters — the common webhook / resource-creation SSRF vector — with `method` and `paramType` recorded in the finding evidence.
 - **`auth.jwt_weak_signature` finding**: The auth suite now inspects the signature of every non-`none` JWT it observes and flags tokens whose signature decodes to fewer than 32 bytes — shorter than the minimum any standard algorithm (HS256) produces, i.e. a stub or placeholder rather than a real cryptographic signature. High severity; catches trivially forgeable tokens that `auth.jwt_alg_none` misses because the algorithm is not `none`. Registered in `FINDINGS.md`.
@@ -92,11 +105,6 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 ### Security
 
 - Token-endpoint request material (`tokenRequestHeaders`, `tokenRequestBody`) and the resolved bearer token are redacted in the report's sanitized config. `tokenUrl` itself is left visible (it is not a secret).
-
-### Changed
-
-- A configured `tokenUrl` that fails to resolve (unreachable endpoint, non-2xx response, or a missing/non-string token field) is a **fatal pre-scan error (exit code 3)**, rather than silently scanning unauthenticated — an unauthenticated scan of an endpoint that was supposed to be authenticated produces misleading auth findings.
-- **`auth.possible_bypass_probe` evidence** now includes `invalidStatus` alongside `authedStatus`/`unauthedStatus`, reflecting the new three-way enforcement probe. The finding's trigger (success both with and without any credential) is unchanged; the fully-open case is reported here and not double-counted as `auth.invalid_token_accepted`.
 
 ## [0.4.0] — 2026-06-27
 
