@@ -11,6 +11,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 - The Weir image push has been removed from the CI pipeline as Weir is being
   frozen with no standing infra.
 
+- Node version across CI files, Docker, and dependencies updated to 26.
+
 ## [1.0.0] — 2026-07-13
 
 ### Changed
