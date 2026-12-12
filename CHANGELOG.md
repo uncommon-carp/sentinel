@@ -6,6 +6,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ## [Unreleased]
 
+## 1.0.1 - 2026-12-11
+
 ### Changed
 
 - Upgraded `zod` from 3 to 4. Config defaults and validation behavior are
