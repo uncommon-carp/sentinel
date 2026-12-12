@@ -14,7 +14,7 @@ const CredentialSchema = z.object({
   tokenUrl: z.string().url().optional(),
   tokenMethod: z.enum(['GET', 'POST']).default('GET'),
   tokenField: z.string().default('token'),
-  tokenRequestHeaders: z.record(z.string()).optional(),
+  tokenRequestHeaders: z.record(z.string(), z.string()).optional(),
   tokenRequestBody: z.string().optional()
 });
 export type Credential = z.infer<typeof CredentialSchema>;
@@ -48,7 +48,7 @@ const AuthSchema = z
     auth.identities.forEach((identity, i) => {
       if (seen.has(identity.name)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['identities', i, 'name'],
           message: `duplicate identity name '${identity.name}'`
         });
@@ -56,7 +56,7 @@ const AuthSchema = z
       seen.add(identity.name);
     });
   })
-  .default({});
+  .prefault({});
 
 const ActiveSchema = z
   .object({
@@ -70,7 +70,7 @@ const RateLimitSchema = z
     burstCount: z.number().int().min(2).max(50).default(10),
     delayMs: z.number().int().min(0).max(2000).default(75)
   })
-  .default({});
+  .prefault({});
 
 const InventorySchema = z
   .object({
@@ -79,7 +79,7 @@ const InventorySchema = z
     // params only, no state-changing requests to the target.
     ssrfActiveProbe: z.boolean().default(false)
   })
-  .default({});
+  .prefault({});
 
 // Business flow config (OWASP API6 groundwork). Black-box path/name guessing
 // can't reliably tell a sensitive business flow (checkout, coupon redemption,
@@ -95,7 +95,7 @@ const BusinessFlowSchema = z
     // is resolved — plain strings, no extension to the spec itself required.
     sensitivePaths: z.array(z.string()).default([])
   })
-  .default({});
+  .prefault({});
 
 const InjectionConfigSchema = z
   .object({
@@ -104,7 +104,7 @@ const InjectionConfigSchema = z
       .array(z.enum(['sql', 'nosql', 'template', 'command']))
       .default(['sql', 'template'])
   })
-  .default({});
+  .prefault({});
 
 const ScopeSchema = z
   .object({
@@ -119,7 +119,7 @@ const ScopeSchema = z
 
     prefer: z.array(z.string()).default(['^/health', '^/status', '^/me', '^/api/health'])
   })
-  .default({});
+  .prefault({});
 
 export const SentinelConfigSchema = z.object({
   target: z.object({
@@ -137,11 +137,11 @@ export const SentinelConfigSchema = z.object({
       inventory: z.boolean().default(true),
       injection: z.boolean().default(false)
     })
-    .default({}),
+    .prefault({}),
   injection: InjectionConfigSchema,
   inventory: InventorySchema,
   businessFlow: BusinessFlowSchema,
-  scope: ScopeSchema.default({}),
+  scope: ScopeSchema,
   active: ActiveSchema,
   output: z
     .object({

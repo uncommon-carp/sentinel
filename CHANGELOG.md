@@ -8,6 +8,9 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- Upgraded `zod` from 3 to 4. Config defaults and validation behavior are
+  preserved; some validation error messages are worded differently.
+
 - The Weir image push has been removed from the CI pipeline as Weir is being
   frozen with no standing infra.
 

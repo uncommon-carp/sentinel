@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SentinelConfigSchema, type SentinelConfig, type Credential } from './schema.js';
 import { expandEnvPlaceholders } from './env.js';
-import type { ZodIssue } from 'zod';
+import type { core } from 'zod';
 
 type LoadConfigArgs = {
   configPath?: string;
@@ -38,22 +38,24 @@ export function sanitizeConfigForReport(cfg: SentinelConfig): Record<string, unk
   return clone as Record<string, unknown>;
 }
 
-export function formatZodIssue(issue: ZodIssue): string {
+export function formatZodIssue(issue: core.$ZodIssue): string {
   const path = issue.path.join('.') || '(root)';
 
   switch (issue.code) {
     case 'invalid_type':
-      return `${path}: expected ${issue.expected}, received ${issue.received}`;
-    case 'invalid_enum_value':
-      return `${path}: expected one of ${issue.options.map((o) => `'${o}'`).join(' | ')}, received '${issue.received}'`;
-    case 'invalid_string': {
-      const v = issue.validation;
-      if (typeof v === 'string') return `${path}: invalid ${v}`;
-      if ('includes' in v) return `${path}: must include '${v.includes}'`;
-      if ('startsWith' in v) return `${path}: must start with '${v.startsWith}'`;
-      if ('endsWith' in v) return `${path}: must end with '${v.endsWith}'`;
-      return `${path}: invalid format`;
+      // zod's message already reads "Invalid input: expected X, received Y".
+      return `${path}: ${issue.message.replace(/^Invalid input: /, '')}`;
+    case 'invalid_value': {
+      const expected = issue.values.map((v) => `'${String(v)}'`).join(' | ');
+      // `input` is only present when the schema was parsed with `reportInput`.
+      const received = issue.input === undefined ? '' : `, received '${String(issue.input)}'`;
+      return `${path}: expected one of ${expected}${received}`;
     }
+    case 'invalid_format':
+      if ('includes' in issue) return `${path}: must include '${String(issue.includes)}'`;
+      if ('prefix' in issue) return `${path}: must start with '${String(issue.prefix)}'`;
+      if ('suffix' in issue) return `${path}: must end with '${String(issue.suffix)}'`;
+      return `${path}: invalid ${issue.format}`;
     case 'too_small':
       return `${path}: must be >= ${issue.minimum}`;
     case 'too_big':
@@ -130,7 +132,7 @@ export async function loadConfig(args: LoadConfigArgs): Promise<{
     ...(typeof args.verbose === 'boolean' ? { verbose: args.verbose } : {})
   };
 
-  const parsed = SentinelConfigSchema.safeParse(merged);
+  const parsed = SentinelConfigSchema.safeParse(merged, { reportInput: true });
   if (!parsed.success) {
     const issues = parsed.error.issues.map(formatZodIssue);
     throw new Error(`Invalid config:\n  - ${issues.join('\n  - ')}`);
