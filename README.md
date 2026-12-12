@@ -1,6 +1,6 @@
 # Sentinel
 
-Sentinel is an OWASP API Security Top 10 scanner for HTTP APIs. Point it at any API — with or without an OpenAPI spec — and get structured findings across misconfiguration, auth weaknesses, injection surface, and inventory drift. Runs in seconds from the CLI, gates pull requests as a Fargate sidecar, or slots into any CI pipeline. No proxy setup, no traffic interception.
+Sentinel is an OWASP API Security Top 10 scanner for HTTP APIs. Point it at any API — with or without an OpenAPI spec — and get structured findings across misconfiguration, auth weaknesses, injection surface, and inventory drift. Runs in seconds from the CLI, or slots into any CI pipeline. No proxy setup, no traffic interception.
 
 ---
 
@@ -10,16 +10,17 @@ Sentinel is an OWASP API Security Top 10 scanner for HTTP APIs. Point it at any 
 | --------------------------------------------------- | --------------------------------------------------------------------------------- |
 | **sentinel** (this)                                 | OWASP API scanner — the tool                                                      |
 | [anemone](https://github.com/uncommon-carp/anemone) | Deliberately vulnerable target API — scan fixture and regression harness          |
-| [weir](https://github.com/uncommon-carp/weir)       | Ephemeral DAST gate — provisions isolated Fargate tasks, runs Sentinel, gates PRs |
+| [weir](https://github.com/uncommon-carp/weir)       | Reference CI integration (dormant) — Fargate-based DAST gate for PRs              |
 
 ---
 
-## What's new in 0.4.0
+## 1.0
 
-- **Pipeline mode** — S3 report upload via env-var config (`RESULTS_BUCKET`, `RUN_ID`). Designed for [Weir](https://github.com/uncommon-carp/weir) but works with any S3-compatible pipeline.
-- **Docker image** — Sentinel ships as a container image for use as a Fargate sidecar or standalone pipeline component.
-- **[`FINDINGS.md`](./FINDINGS.md)** — canonical finding ID registry. All IDs, severities, OWASP mappings, and remediation guidance in one place.
-- **Finding ID alignment** — JWT finding IDs corrected to `auth.jwt_*` prefix throughout.
+- **Named identities (breaking)** — credentials now live in `auth.identities`; see [Auth](#auth) for the shape.
+- **Authenticated checks** — invalid-token acceptance and opt-in mass assignment with one identity, cross-identity BOLA with two or more.
+- **Wider OWASP coverage** — SSRF surface, excessive data exposure, and declared sensitive business flows.
+
+Full details, including migration notes, are in the [CHANGELOG](./CHANGELOG.md).
 
 ---
 
@@ -40,7 +41,7 @@ Sentinel is an OWASP API Security Top 10 scanner for HTTP APIs. Point it at any 
 - 🧱 Clean internal architecture (CLI → runner → suites → reporters)
 - 📝 JSON + Markdown report output
 - ☁️ S3 report upload for pipeline mode (env-var driven, additive)
-- 🐳 Docker image for CI and Fargate sidecar use
+- 🐳 Dockerfile for CI and sidecar use (build it yourself)
 - 🧪 Designed for testability and CI integration
 - 🗂️ OpenAPI-driven endpoint selection with configurable scope
 - ⚠️ Guardrails for active checks (timeouts, request caps, safe defaults)
@@ -90,11 +91,11 @@ Reports will be written to:
 
 ---
 
-## Pipeline mode (Weir)
+## Pipeline mode (reference integration)
 
-Sentinel runs as a container sidecar in [Weir](https://github.com/uncommon-carp/weir), an ephemeral DAST gate that provisions isolated Fargate tasks per pull request. When `RESULTS_BUCKET` and `RUN_ID` are set, Sentinel uploads its JSON report to S3 and exits — Weir reads the report and fails the PR check on high or critical findings.
+[Weir](https://github.com/uncommon-carp/weir) is a reference integration for Sentinel's pipeline mode: an ephemeral DAST gate that runs Sentinel as a sidecar in an isolated Fargate task per pull request, reads the JSON report from S3, and fails the check on high or critical findings. **Weir is now dormant** and has no standing infrastructure. Pipeline mode itself still works: when `RESULTS_BUCKET` and `RUN_ID` are set, Sentinel uploads its JSON report to S3.
 
-To use Sentinel as a standalone container:
+No Sentinel image is published. To use Sentinel as a container, build it from a clone of this repo:
 
 ```bash
 # Build from source
@@ -119,7 +120,7 @@ docker run --rm \
   sentinel scan
 ```
 
-See [Weir](https://github.com/uncommon-carp/weir) for the full pipeline setup.
+See the [Weir repo](https://github.com/uncommon-carp/weir) for how the integration was wired up.
 
 ---
 
@@ -158,7 +159,7 @@ CLI flags override config file values; an omitted flag falls back to the config 
 | `TARGET_URL`     | Sets `target.baseUrl`. Equivalent to `-u`; the CLI flag takes precedence if both are provided.         |
 | `RESULTS_BUCKET` | S3 bucket name for pipeline mode. Both `RESULTS_BUCKET` and `RUN_ID` must be set to trigger an upload. |
 | `RUN_ID`         | Run identifier used as the S3 object key: `results/<RUN_ID>.json`.                                     |
-| `AUTH_TOKEN_URL` | Sets `auth.identities[0].tokenUrl` (creating a `primary` identity if none is configured). How the CI pipeline (Weir) supplies a target's token endpoint without a config file — see [Auth](#auth). |
+| `AUTH_TOKEN_URL` | Sets `auth.identities[0].tokenUrl` (creating a `primary` identity if none is configured). Lets a CI pipeline supply a target's token endpoint without a config file — see [Auth](#auth). |
 
 When `RESULTS_BUCKET` and `RUN_ID` are both present, Sentinel uploads the JSON report to S3 after the scan using the task's IAM role — no credentials required. Local file output is unaffected. If only one of the two is set, a warning is logged and the upload is skipped.
 
@@ -247,7 +248,7 @@ or omitted `identities` array means unauthenticated (Tier-0).
 | `compareUnauthed`            | Compare authed vs. unauthed responses to detect missing enforcement (default: `true`) |
 | `massAssignmentProbe`        | Opt-in: also probe writable object endpoints for mass assignment (default: `false`) — sends a real write, see [`auth.mass_assignment_accepted`](./FINDINGS.md) |
 
-The `AUTH_TOKEN_URL` environment variable maps to `auth.identities[0].tokenUrl`, creating a `primary` identity if none is configured (this is how the CI pipeline — Weir — supplies a target's token endpoint without Sentinel needing a config file). A fetch failure (unreachable endpoint, non-2xx, or a missing/non-string token field) is fatal: the scan exits with code `3` rather than silently scanning unauthenticated.
+The `AUTH_TOKEN_URL` environment variable maps to `auth.identities[0].tokenUrl`, creating a `primary` identity if none is configured (so a CI pipeline can supply a target's token endpoint without Sentinel needing a config file). A fetch failure (unreachable endpoint, non-2xx, or a missing/non-string token field) is fatal: the scan exits with code `3` rather than silently scanning unauthenticated.
 
 Dynamic-token example (fetch a bearer token from a login endpoint, then scan):
 

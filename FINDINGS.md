@@ -48,7 +48,7 @@ A writable object endpoint (a PATCH/PUT path keyed by a single enumerable resour
 #### `auth.invalid_token_accepted` — high
 
 A protected probe path returned success for a structurally invalid credential (a token with a broken signature) while rejecting the request with no credential at all. The endpoint checks that a token is present but never validates it, so any token-shaped value is accepted — a full authentication bypass with a trivially forgeable credential. Unlike `auth.possible_bypass_probe` this is definitive rather than heuristic: a genuinely public route would also serve the no-credential request, whereas here the no-credential request is rejected.  
-**Remediation:** Validate the token server-side (signature, issuer, and expiry) on every protected endpoint, not just the presence of an `Authorization` header. Requires a configured credential (`auth.tokenUrl` or a static `bearer`/`basic`/`apiKey`) so the probe has a valid token to contrast against.
+**Remediation:** Validate the token server-side (signature, issuer, and expiry) on every protected endpoint, not just the presence of an `Authorization` header. Requires a configured credential (`auth.identities[0].tokenUrl` or a static `bearer`/`basic`/`apiKey`) so the probe has a valid token to contrast against.
 
 #### `auth.jwt_weak_signature` — high
 

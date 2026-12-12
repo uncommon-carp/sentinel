@@ -28,7 +28,6 @@
   "engines": {
     "node": ">=22.12"
   },
-  "prepare": "npm run build",
   "bin": {
     "sentinel": "./dist/cli/index.js"
   },
