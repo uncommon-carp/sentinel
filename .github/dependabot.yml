@@ -21,6 +21,11 @@ updates:
       security:
         applies-to: security-updates
         patterns: ['*']
+      # vitest and @vitest/* must move in lockstep (coverage-v8 pins its vitest
+      # peer), so they're one PR for every update type, majors included. Must
+      # sit above dev-minor-patch: Dependabot assigns the first matching group.
+      vitest:
+        patterns: ['vitest', '@vitest/*']
       prod-minor-patch:
         dependency-type: production
         update-types: [minor, patch]
