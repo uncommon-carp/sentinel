@@ -88,6 +88,23 @@ change. Follow the existing format — Added / Changed / Fixed.
 
 CI runs automatically on your PR. Fix any failures before requesting review.
 
+## Maintenance mode and dependency updates
+
+Sentinel is in maintenance mode. Dependabot opens grouped dependency PRs
+monthly and security PRs as advisories land; merge them once CI is green.
+
+Merging a dependency update does **not** require a release. The published
+package doesn't ship `package-lock.json`, and the `^` ranges in
+`package.json` already let users pick up fixed versions when they install. Cut
+a release only when:
+
+- a security fix in a production dependency falls outside the current range
+  (that is, Dependabot had to change `package.json`, not just the lockfile), or
+- the fix is in Sentinel's own code.
+
+Bump Node majors deliberately, across the CI matrix, `engines`,
+`@types/node`, and the Dockerfile together. Dependabot ignores them.
+
 ## Code style
 
 - TypeScript strict mode — no `any`, no type assertions without justification

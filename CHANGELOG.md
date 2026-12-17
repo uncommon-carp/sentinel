@@ -6,6 +6,18 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ## [Unreleased]
 
+### Changed
+
+- Sentinel is now in maintenance mode: security fixes and dependency updates
+  only. See the README and `SECURITY.md`.
+- Added Dependabot (npm, GitHub Actions, Docker; monthly and grouped) and a
+  `SECURITY.md` with private vulnerability reporting.
+- CI: actions bumped to v7 and pinned to commit SHAs; added a Docker build and
+  smoke test job; the Review workflow skips Dependabot branches; the Publish
+  workflow now runs lint and format checks.
+- Changelog: merged the 1.0.0 errata into the 1.0.1 entry, which previously
+  had two headings.
+
 ## 1.0.1 - 2026-12-11
 
 ### Changed
@@ -20,8 +32,6 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 - Docs cleanup: README brought up to 1.0 with Weir marked dormant, and the unused
   top-level `prepare` key removed from `package.json`.
-
-## [1.0.1]
 
 ### Errata
 

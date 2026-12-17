@@ -1,0 +1,54 @@
+version: 2
+
+# Sentinel is in maintenance mode: monthly, grouped updates keep the PR
+# volume low. Security updates are separate and arrive as soon as an
+# advisory lands (enable "Dependabot security updates" in repo settings).
+#
+# Semver-major updates are intentionally NOT ignored for npm: ignore rules
+# also apply to security updates, so ignoring majors could hide a fix.
+# Majors arrive as individual PRs and can wait for a deliberate upgrade.
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(deps)'
+      prefix-development: 'chore(deps-dev)'
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ['*']
+      prod-minor-patch:
+        dependency-type: production
+        update-types: [minor, patch]
+      dev-minor-patch:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # Types track the engines floor (Node 22); bump together with `engines`.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: 'chore(ci)'
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: 'chore(docker)'
+    ignore:
+      # Node majors are a deliberate decision (CI matrix, engines, Dockerfile).
+      - dependency-name: node
+        update-types: ['version-update:semver-major']

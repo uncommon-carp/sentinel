@@ -2,6 +2,11 @@
 
 Sentinel is an OWASP API Security Top 10 scanner for HTTP APIs. Point it at any API — with or without an OpenAPI spec — and get structured findings across misconfiguration, auth weaknesses, injection surface, and inventory drift. Runs in seconds from the CLI, or slots into any CI pipeline. No proxy setup, no traffic interception.
 
+> **Maintenance mode:** Sentinel is feature-complete for now. It still gets
+> security fixes and dependency updates, but no new features are planned.
+> Issues and PRs are welcome but may be slow to get a response. Report
+> vulnerabilities privately; see [SECURITY.md](./SECURITY.md).
+
 ---
 
 ## Part of the Sentinel pipeline
