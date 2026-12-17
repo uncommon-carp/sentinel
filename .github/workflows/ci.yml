@@ -10,13 +10,19 @@ permissions:
 
 jobs:
   test:
-    name: Test + Build (Node ${{ matrix.node }})
-    runs-on: ubuntu-latest
+    name: Test + Build (Node ${{ matrix.node }}${{ matrix.os == 'windows-latest' && ', Windows' || '' }})
+    runs-on: ${{ matrix.os }}
 
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         node: [22, 24, 26]
+        # One Windows leg catches path/shell assumptions (e.g. drive-letter
+        # spec paths) without tripling the matrix.
+        include:
+          - os: windows-latest
+            node: 26
 
     steps:
       - name: Checkout

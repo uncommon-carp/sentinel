@@ -1,24 +1,40 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import SwaggerParser from '@apidevtools/swagger-parser';
 import YAML from 'yaml';
 import type { OpenAPI } from 'openapi-types';
 import type { LoadedApiSpec } from './types.js';
 
-function isUrl(input: string): boolean {
+function parseUrl(input: string): URL | null {
   try {
-    new URL(input);
-    return true;
+    return new URL(input);
   } catch {
-    return false;
+    return null;
   }
 }
 
+/**
+ * Only http(s) sources are fetched. Anything else is a filesystem path, which
+ * matters on Windows: `new URL('C:\\specs\\api.json')` parses successfully
+ * with protocol `c:`, so a bare "is it a URL?" check misroutes absolute
+ * Windows paths to fetch().
+ */
+export function isRemoteSpec(source: string): boolean {
+  const url = parseUrl(source);
+  return url !== null && (url.protocol === 'http:' || url.protocol === 'https:');
+}
+
 async function readText(source: string): Promise<string> {
-  if (isUrl(source)) {
+  if (isRemoteSpec(source)) {
     const res = await fetch(source);
     if (!res.ok) throw new Error(`Failed to fetch OpenAPI spec: ${res.status} ${res.statusText}`);
     return await res.text();
+  }
+
+  // file: URLs are read from disk; fetch() doesn't support them.
+  if (parseUrl(source)?.protocol === 'file:') {
+    return fs.readFileSync(fileURLToPath(source), 'utf-8');
   }
 
   const p = path.resolve(process.cwd(), source);
