@@ -55,11 +55,12 @@ export async function fetchAuthToken(args: FetchAuthTokenArgs, logger: Logger): 
       // URL nor that this was the auth-token step — unhelpful in CI logs.
       if (err instanceof Error && err.name === 'AbortError') {
         throw new Error(
-          `Failed to fetch auth token from ${tokenUrl}: request timed out after ${timeoutMs}ms`
+          `Failed to fetch auth token from ${tokenUrl}: request timed out after ${timeoutMs}ms`,
+          { cause: err }
         );
       }
       const reason = err instanceof Error ? err.message : String(err);
-      throw new Error(`Failed to fetch auth token from ${tokenUrl}: ${reason}`);
+      throw new Error(`Failed to fetch auth token from ${tokenUrl}: ${reason}`, { cause: err });
     }
 
     if (res.status < 200 || res.status >= 300) {
