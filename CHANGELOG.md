@@ -6,8 +6,28 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ## [Unreleased]
 
+## 1.0.2 - 2026-12-17
+
+### Fixed
+
+- `--openapi` now accepts absolute Windows paths (`C:\specs\api.json`).
+  Previously they were treated as URLs and failed with `fetch failed: unknown
+  scheme`. Only `http:`/`https:` sources are fetched; everything else is read
+  from disk.
+
+### Added
+
+- `--openapi` accepts `file:` URLs.
+
 ### Changed
 
+- Upgraded `commander` from 12 to 15. CLI flags and behavior are unchanged;
+  commander 15 requires Node >= 22.12, which matches `engines`.
+- Auth token fetch errors now keep the underlying network or timeout error as
+  `cause`. Messages are unchanged.
+- Dev tooling: eslint 9 → 10 (with `@eslint/js`); CI adds a Windows (Node 26)
+  run; `.gitattributes` enforces LF line endings; the `format` scripts work
+  under `cmd.exe`.
 - Sentinel is now in maintenance mode: security fixes and dependency updates
   only. See the README and `SECURITY.md`.
 - Added Dependabot (npm, GitHub Actions, Docker; monthly and grouped) and a
