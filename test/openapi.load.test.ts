@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import path from 'node:path';
-import { loadOpenApi } from '../src/openapi/load.js';
+import { pathToFileURL } from 'node:url';
+import { isRemoteSpec, loadOpenApi } from '../src/openapi/load.js';
 import { classifyOpenApiError } from '../src/cli/commands/scan.js';
 
 describe('openapi/load', () => {
@@ -23,6 +24,33 @@ describe('openapi/load', () => {
   it('throws a readable error for invalid spec input', async () => {
     const source = path.resolve('test/fixtures/openapi.invalid.txt');
     await expect(loadOpenApi(source)).rejects.toThrow(/Failed to parse OpenAPI spec/i);
+  });
+
+  it('loads a spec from a file: URL', async () => {
+    const source = pathToFileURL(path.resolve('test/fixtures/openapi.min.json')).href;
+    const loaded = await loadOpenApi(source);
+    expect(loaded.endpoints.length).toBeGreaterThan(0);
+  });
+});
+
+describe('isRemoteSpec', () => {
+  it.each(['http://api.example/openapi.json', 'https://api.example/openapi.yaml'])(
+    'treats %s as remote',
+    (source) => {
+      expect(isRemoteSpec(source)).toBe(true);
+    }
+  );
+
+  it.each([
+    'C:\\specs\\api.json', // parses as a URL with protocol "c:"
+    'C:/specs/api.json',
+    'd:\\api.yaml',
+    '/home/user/api.json',
+    './openapi.json',
+    'openapi.json',
+    'file:///C:/specs/api.json'
+  ])('treats %s as local', (source) => {
+    expect(isRemoteSpec(source)).toBe(false);
   });
 });
 

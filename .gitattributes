@@ -1,0 +1,2 @@
+# Keep LF everywhere so Prettier checks pass on Windows checkouts (CI + local).
+* text=auto eol=lf
