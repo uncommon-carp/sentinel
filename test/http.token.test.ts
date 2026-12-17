@@ -72,21 +72,23 @@ describe('fetchAuthToken', () => {
   });
 
   it('wraps a network error with the tokenUrl for context', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockRejectedValue(new Error('fetch failed')) as unknown as typeof fetch
-    );
-    await expect(fetchAuthToken(baseArgs(), logger)).rejects.toThrow(
+    const networkErr = new Error('fetch failed');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(networkErr) as unknown as typeof fetch);
+    const rejection = expect(fetchAuthToken(baseArgs(), logger)).rejects;
+    await rejection.toThrow(
       'Failed to fetch auth token from http://localhost:3000/api/v2/auth: fetch failed'
     );
+    await rejection.toMatchObject({ cause: networkErr });
   });
 
   it('reports a timeout (AbortError) with the tokenUrl and duration', async () => {
     const abortErr = new Error('The operation was aborted');
     abortErr.name = 'AbortError';
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(abortErr) as unknown as typeof fetch);
-    await expect(fetchAuthToken(baseArgs({ timeoutMs: 1234 }), logger)).rejects.toThrow(
+    const rejection = expect(fetchAuthToken(baseArgs({ timeoutMs: 1234 }), logger)).rejects;
+    await rejection.toThrow(
       'Failed to fetch auth token from http://localhost:3000/api/v2/auth: request timed out after 1234ms'
     );
+    await rejection.toMatchObject({ cause: abortErr });
   });
 });
